@@ -59,3 +59,7 @@ step in the workflow so the package manager can fetch what it needs.
 The first run after switching from archive-backed runners starts cold. Older
 archives are not imported. This action is optional and separate from
 `actions/cache` and the caching options in language setup actions.
+
+## CI
+
+BoxDuty runs the action tests on pull requests and on main. The [mounted-volume canary](https://github.com/ComposalAI/vex/actions/workflows/disk-volume-canary.yml) runs against the source action on a Composal VM with persistent disk storage.
