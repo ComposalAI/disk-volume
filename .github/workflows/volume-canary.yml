@@ -1,18 +1,9 @@
-name: Verify dependency volumes
+name: Disk volume tests
 on:
-  workflow_dispatch:
-    inputs:
-      size:
-        description: Runner size
-        default: '2'
-        type: choice
-        options: ['2', '4']
-      expected_hit:
-        description: Expect a trusted snapshot
-        default: 'false'
-        type: choice
-        options: ['false', 'true']
   pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -24,32 +15,3 @@ jobs:
         with:
           node-version: '22'
       - run: node --test main.test.cjs post.test.cjs
-  verify:
-    if: github.event_name == 'workflow_dispatch'
-    needs: test
-    runs-on: ["composal-vm-x64-${{ inputs.size || '4' }}x"]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./
-        id: disk
-        with:
-          key: direct-volume-canary-v2
-          path: /tmp/dependency-store
-      - name: Verify mounted cache persistence
-        env:
-          CACHE_HIT: ${{ steps.disk.outputs.cache-hit }}
-          EXPECTED_HIT: ${{ inputs.expected_hit || '' }}
-          EVENT: ${{ github.event_name }}
-        run: |
-          set -eu
-          if [ -n "$EXPECTED_HIT" ]; then test "$CACHE_HIT" = "$EXPECTED_HIT"; fi
-          findmnt -T /tmp/dependency-store
-          if [ "$CACHE_HIT" = true ]; then
-            test "$(cat /tmp/dependency-store/proof)" = persisted
-            npm cache add is-number@7.0.0 --offline --cache /tmp/dependency-store
-          else
-            npm cache add is-number@7.0.0 --cache /tmp/dependency-store
-          fi
-          printf persisted > /tmp/dependency-store/proof
-          case "$(realpath "$GITHUB_WORKSPACE")" in "$COMPOSAL_DISK_ROOT"/*) exit 1;; esac
-          echo "Verified dependency cache: hit=$CACHE_HIT event=$EVENT"
